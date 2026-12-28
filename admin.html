@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administration - TEMBELY FASHION</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: Arial, sans-serif;
+  background: #f7f3ef;
+  margin: 0;
+  padding: 20px;
+  color: #29231f;
+}
+main {
+  max-width: 600px;
+  margin: 35px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+}
+h1 { text-align: center; color: #75452e; }
+input, select, textarea, button {
+  width: 100%;
+  padding: 13px;
+  margin: 9px 0;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+}
+button {
+  background: #75452e;
+  color: white;
+  font-weight: bold;
+  border: 0;
+  cursor: pointer;
+}
+#message { padding: 10px; color: #75452e; }
+</style>
+</head>
+<body>
+<main>
+<h1>TEMBELY FASHION</h1>
+<p style="text-align:center">Espace Administration</p>
+
+<section id="login">
+<h3>Connexion administrateur</h3>
+<input id="email" type="email" placeholder="Adresse e-mail">
+<input id="password" type="password" placeholder="Mot de passe">
+<button onclick="login()">Se connecter</button>
+</section>
+
+<section id="dashboard" hidden>
+<h3>Ajouter un produit</h3>
+<input id="name" placeholder="Nom du produit">
+<input id="price" type="number" min="0" placeholder="Prix en FCFA">
+<select id="category">
+<option value="">Choisir une catégorie</option>
+<option value="Femme">Femme</option>
+<option value="Homme">Homme</option>
+<option value="Enfant">Enfant</option>
+</select>
+<textarea id="description" placeholder="Description du produit"></textarea>
+<label>Photo du produit</label>
+<input id="photo" type="file" accept="image/*">
+<button onclick="addProduct()">Enregistrer le produit</button>
+<button onclick="logout()">Déconnexion</button>
+</section>
+<p id="message"></p>
+</main>
+
+<script>
+const SUPABASE_URL = "https://xwgjiedouvhqgjamndta.supabase.co";
+const SUPABASE_KEY = "sb_publishable_05LzkAgn-nMX8wSKz64NCA_UhKhd7zE";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const message = document.getElementById("message");
+
+async function login() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  const { error } = await db.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    message.textContent = "Erreur de connexion : " + error.message;
+    return;
+  }
+
+  document.getElementById("login").hidden = true;
+  document.getElementById("dashboard").hidden = false;
+  message.textContent = "Connexion réussie.";
+}
+
+async function addProduct() {
+  const name = document.getElementById("name").value.trim();
+  const price = Number(document.getElementById("price").value);
+  const category = document.getElementById("category").value;
+  const description = document.getElementById("description").value.trim();
+  const photo = document.getElementById("photo").files[0];
+
+  if (!name || !price || !category || !photo) {
+    message.textContent = "Remplis les champs obligatoires et choisis une photo.";
+    return;
+  }
+
+  message.textContent = "Enregistrement en cours...";
+
+  const fileName = Date.now() + "-" +
+    photo.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+
+  const upload = await db.storage
+    .from("Projets-images")
+    .upload(fileName, photo);
+
+  if (upload.error) {
+    message.textContent = "Erreur photo : " + upload.error.message;
+    return;
+  }
+
+  const { data: imageData } = db.storage
+    .from("Projets-images")
+    .getPublicUrl(fileName);
+
+  const { error } = await db.from("Projets").insert({
+    name: name,
+    Price: price,
+    "Catégorie": category,
+    Description: description,
+    Image_url: imageData.publicUrl
+  });
+
+  if (error) {
+    message.textContent = "Erreur produit : " + error.message;
+    return;
+  }
+
+  message.textContent = "Produit ajouté avec succès !";
+  document.getElementById("name").value = "";
+  document.getElementById("price").value = "";
+  document.getElementById("category").value = "";
+  document.getElementById("description").value = "";
+  document.getElementById("photo").value = "";
+}
+
+async function logout() {
+  await db.auth.signOut();
+  document.getElementById("dashboard").hidden = true;
+  document.getElementById("login").hidden = false;
+  message.textContent = "Déconnexion effectuée.";
+}
+</script>
+</body>
+</html>
