@@ -70,9 +70,8 @@ button {
 <p id="message"></p>
 </main>
 
-<script>
-const SUPABASE_URL = "https://xwgjiedouvhqgjamndta.supabase.co";
-const SUPABASE_KEY = "sb_publishable_05LzkAgn-nMX8wSKz64NCA_UhKhd7zE";
+const SUPABASE_URL = "https://xwgjiedouvhqjamndta.supabase.co";
+const SUPABASE_KEY = "TA CLÉ PUBLISHABLE ACTUELLE";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
@@ -98,6 +97,7 @@ async function login() {
   document.getElementById("login").hidden = true;
   document.getElementById("dashboard").hidden = false;
   message.textContent = "Connexion réussie.";
+}
 }
 
 async function addProduct() {
